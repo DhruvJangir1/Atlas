@@ -62,18 +62,18 @@ npm run watch
 Do not commit secrets. Create local `.env` files as needed.
 
 ### Frontend (`.env` at repo root)
-- `VITE_CLERK_PUBLISHABLE_KEY`
-- `VITE_RENDER_API_URL` (required; backend API base URL, such as `http://localhost:3000` for local development)
+- `VITE_CLERK_PUBLISHABLE_KEY` (required)
+- `VITE_RENDER_API_URL` (required; deployed Render Web Service base URL)
 
 ### Backend (`backend/.env`)
-- `PORT` (optional, default `3000`)
-- `NODE_ENV`
-- `ALLOWED_ORIGINS` (required comma-separated frontend origins; `WEB_ORIGIN` is accepted as a fallback name)
-- `CLERK_SECRET_KEY`
-- `CLERK_AUTHORIZED_PARTIES` (optional, comma-separated)
-- `DATABASE_URL`
-- `ATLAS_SESSION_COOKIE_NAME` (optional)
-- `ATLAS_SESSION_COOKIE_DOMAIN` (optional)
+- `PORT` (required; supplied by Render for the backend web service)
+- `NODE_ENV` (required)
+- `ALLOWED_ORIGINS` (required comma-separated frontend origins)
+- `CLERK_SECRET_KEY` (required)
+- `CLERK_AUTHORIZED_PARTIES` (required, comma-separated)
+- `DATABASE_URL` (required)
+- `ATLAS_SESSION_COOKIE_NAME` (required)
+- `ATLAS_SESSION_COOKIE_DOMAIN` (optional; sets a cookie domain when needed)
 
 ## API overview (current)
 

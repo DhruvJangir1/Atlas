@@ -6,6 +6,10 @@ import App from './App.tsx'
 
 const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
+if (!publishableKey?.trim()) {
+  throw new Error('Missing required environment variable VITE_CLERK_PUBLISHABLE_KEY.');
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ClerkProvider publishableKey={publishableKey}>

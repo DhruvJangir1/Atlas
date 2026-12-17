@@ -11,7 +11,11 @@ function requireEnv(name: string): string {
 }
 
 function parsePort(value: string | undefined): number {
-  const port = Number(value ?? '3000');
+  if (!value?.trim()) {
+    throw new Error('Missing required environment variable: PORT');
+  }
+
+  const port = Number(value);
 
   if (!Number.isInteger(port) || port <= 0) {
     throw new Error('PORT must be a positive integer');
@@ -20,29 +24,34 @@ function parsePort(value: string | undefined): number {
   return port;
 }
 
-function parseOrigins(value: string | undefined): string[] {
-  return (value ?? '')
+function parseOrigins(name: string, value: string): string[] {
+  const origins = value
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+
+  if (origins.length === 0) {
+    throw new Error(`Environment variable ${name} must contain at least one origin`);
+  }
+
+  return origins;
 }
 
-const isProduction = process.env.NODE_ENV === 'production';
-const webOriginSetting = process.env.ALLOWED_ORIGINS ?? process.env.WEB_ORIGIN;
-
-if (!webOriginSetting?.trim()) {
-  throw new Error('Missing required environment variable: ALLOWED_ORIGINS (or WEB_ORIGIN)');
-}
+const nodeEnv = requireEnv('NODE_ENV');
+const isProduction = nodeEnv === 'production';
 
 export const env = {
   port: parsePort(process.env.PORT),
   isProduction,
-  webOrigins: parseOrigins(webOriginSetting),
+  webOrigins: parseOrigins('ALLOWED_ORIGINS', requireEnv('ALLOWED_ORIGINS')),
   clerkSecretKey: requireEnv('CLERK_SECRET_KEY'),
-  clerkAuthorizedParties: parseOrigins(process.env.CLERK_AUTHORIZED_PARTIES),
+  clerkAuthorizedParties: parseOrigins(
+    'CLERK_AUTHORIZED_PARTIES',
+    requireEnv('CLERK_AUTHORIZED_PARTIES'),
+  ),
   databaseUrl: requireEnv('DATABASE_URL'),
   sessionCookie: {
-    name: process.env.ATLAS_SESSION_COOKIE_NAME ?? 'atlas_session',
+    name: requireEnv('ATLAS_SESSION_COOKIE_NAME'),
     domain: process.env.ATLAS_SESSION_COOKIE_DOMAIN,
     secure: isProduction,
     sameSite: isProduction ? ('none' as const) : ('lax' as const),

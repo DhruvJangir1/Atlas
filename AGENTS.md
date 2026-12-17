@@ -97,19 +97,18 @@ Backend default port is `3000`; set `VITE_RENDER_API_URL` to `http://localhost:3
 Do not read or commit `.env` files. Configure values locally/secretly.
 
 ### Frontend
-- `VITE_CLERK_PUBLISHABLE_KEY` — Clerk publishable key used by `ClerkProvider`.
-- `VITE_RENDER_API_URL` — required backend base URL (e.g. `http://localhost:3000` locally or the deployed Render URL); trailing slash is trimmed.
+- `VITE_CLERK_PUBLISHABLE_KEY` — required Clerk publishable key used by `ClerkProvider`.
+- `VITE_RENDER_API_URL` — required deployed Render backend base URL; trailing slash is trimmed.
 
 ### Backend
-- `PORT` — optional API port (default `3000`).
-- `NODE_ENV` — affects cookie security/sameSite and production behavior.
-- `ALLOWED_ORIGINS` — required comma-separated CORS allowlist; `WEB_ORIGIN` is accepted as a fallback name.
-- `WEB_ORIGIN` — fallback single/CSV origin source if `ALLOWED_ORIGINS` is not set.
+- `PORT` — required API port; Render supplies this for the web service.
+- `NODE_ENV` — required; affects cookie security/sameSite and production behavior.
+- `ALLOWED_ORIGINS` — required comma-separated CORS allowlist.
 - `CLERK_SECRET_KEY` — required for Clerk token verification and user lookup.
-- `CLERK_AUTHORIZED_PARTIES` — optional comma-separated authorized parties for token verification.
+- `CLERK_AUTHORIZED_PARTIES` — required comma-separated authorized parties for token verification.
 - `DATABASE_URL` — required direct PostgreSQL connection URL used by Prisma ORM and Prisma config.
-- `ATLAS_SESSION_COOKIE_NAME` — optional cookie name (default `atlas_session`).
-- `ATLAS_SESSION_COOKIE_DOMAIN` — optional cookie domain.
+- `ATLAS_SESSION_COOKIE_NAME` — required cookie name.
+- `ATLAS_SESSION_COOKIE_DOMAIN` — optional cookie domain; omitted by default for a host-only cookie.
 
 ## Conventions and pitfalls
 - **No secrets in code/docs/logs.** Never paste real keys/tokens from `.env`.
