@@ -55,7 +55,7 @@ export function startServer() {
   const app = createApp();
 
   app.listen(env.port, () => {
-    console.log(`Atlas backend running at http://localhost:${env.port}`);
+    console.log(`Atlas backend listening on port ${env.port}`);
   });
 
   return app;

@@ -103,7 +103,7 @@ Do not read or commit `.env` files. Configure values locally/secretly.
 ### Backend
 - `PORT` — optional API port (default `3000`).
 - `NODE_ENV` — affects cookie security/sameSite and production behavior.
-- `ALLOWED_ORIGINS` — comma-separated CORS allowlist (preferred).
+- `ALLOWED_ORIGINS` — required comma-separated CORS allowlist; `WEB_ORIGIN` is accepted as a fallback name.
 - `WEB_ORIGIN` — fallback single/CSV origin source if `ALLOWED_ORIGINS` is not set.
 - `CLERK_SECRET_KEY` — required for Clerk token verification and user lookup.
 - `CLERK_AUTHORIZED_PARTIES` — optional comma-separated authorized parties for token verification.

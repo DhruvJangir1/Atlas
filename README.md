@@ -68,7 +68,7 @@ Do not commit secrets. Create local `.env` files as needed.
 ### Backend (`backend/.env`)
 - `PORT` (optional, default `3000`)
 - `NODE_ENV`
-- `ALLOWED_ORIGINS` (comma-separated; preferred) or `WEB_ORIGIN`
+- `ALLOWED_ORIGINS` (required comma-separated frontend origins; `WEB_ORIGIN` is accepted as a fallback name)
 - `CLERK_SECRET_KEY`
 - `CLERK_AUTHORIZED_PARTIES` (optional, comma-separated)
 - `DATABASE_URL`

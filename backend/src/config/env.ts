@@ -21,20 +21,23 @@ function parsePort(value: string | undefined): number {
 }
 
 function parseOrigins(value: string | undefined): string[] {
-  return (value ?? 'http://localhost:5173')
+  return (value ?? '')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
 }
 
 const isProduction = process.env.NODE_ENV === 'production';
+const webOriginSetting = process.env.ALLOWED_ORIGINS ?? process.env.WEB_ORIGIN;
+
+if (!webOriginSetting?.trim()) {
+  throw new Error('Missing required environment variable: ALLOWED_ORIGINS (or WEB_ORIGIN)');
+}
 
 export const env = {
   port: parsePort(process.env.PORT),
   isProduction,
-  webOrigins: parseOrigins(
-    process.env.ALLOWED_ORIGINS ?? process.env.WEB_ORIGIN,
-  ),
+  webOrigins: parseOrigins(webOriginSetting),
   clerkSecretKey: requireEnv('CLERK_SECRET_KEY'),
   clerkAuthorizedParties: parseOrigins(process.env.CLERK_AUTHORIZED_PARTIES),
   databaseUrl: requireEnv('DATABASE_URL'),
