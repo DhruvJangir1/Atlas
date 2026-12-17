@@ -20,9 +20,11 @@ dist-ssr
 .opencode/
 .impeccable/
 .github/skills/
+.claude
 .claude/
 .claude/skills
 .github
+.github/
 .cursor/
 # Editor directories and files
 .vscode/*
