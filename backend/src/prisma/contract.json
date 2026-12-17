@@ -1,0 +1,885 @@
+{
+  "formatVersion": 1,
+  "targetFamily": "sql",
+  "target": "postgres",
+  "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
+  "roots": {
+    "events": {
+      "model": "Events",
+      "namespace": "public"
+    },
+    "reminders": {
+      "model": "Reminders",
+      "namespace": "public"
+    },
+    "users": {
+      "model": "Users",
+      "namespace": "public"
+    }
+  },
+  "domain": {
+    "namespaces": {
+      "public": {
+        "models": {
+          "Events": {
+            "fields": {
+              "activeTime": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "color": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "createdBy": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "eventTitle": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "subject": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "reminders": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "eventId"
+                  ]
+                },
+                "to": {
+                  "model": "Reminders",
+                  "namespace": "public"
+                }
+              },
+              "users": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "createdBy"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Users",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activeTime": {
+                  "column": "active_time"
+                },
+                "color": {
+                  "column": "color"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "createdBy": {
+                  "column": "created_by"
+                },
+                "eventTitle": {
+                  "column": "event_title"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "subject": {
+                  "column": "subject"
+                }
+              },
+              "namespaceId": "public",
+              "table": "events"
+            }
+          },
+          "Reminders": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "createdBy": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "eventId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "eventTitle": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "reminderDue": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "subject": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "event": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "eventId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Events",
+                  "namespace": "public"
+                }
+              },
+              "users": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "createdBy"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Users",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "createdBy": {
+                  "column": "created_by"
+                },
+                "eventId": {
+                  "column": "event_id"
+                },
+                "eventTitle": {
+                  "column": "event_title"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "reminderDue": {
+                  "column": "reminder_due"
+                },
+                "subject": {
+                  "column": "subject"
+                }
+              },
+              "namespaceId": "public",
+              "table": "reminders"
+            }
+          },
+          "Users": {
+            "fields": {
+              "clerkId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "email": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastLoggedIn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              }
+            },
+            "relations": {
+              "events": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "createdBy"
+                  ]
+                },
+                "to": {
+                  "model": "Events",
+                  "namespace": "public"
+                }
+              },
+              "reminders": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "createdBy"
+                  ]
+                },
+                "to": {
+                  "model": "Reminders",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "clerkId": {
+                  "column": "clerk_id"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "email": {
+                  "column": "email"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "lastLoggedIn": {
+                  "column": "last_logged_in"
+                }
+              },
+              "namespaceId": "public",
+              "table": "users"
+            }
+          }
+        }
+      }
+    }
+  },
+  "storage": {
+    "namespaces": {
+      "extensions": {
+        "entries": {
+          "extension": {
+            "pg_stat_statements": {
+              "kind": "extension",
+              "name": "pg_stat_statements"
+            },
+            "pgcrypto": {
+              "kind": "extension",
+              "name": "pgcrypto"
+            },
+            "uuid-ossp": {
+              "kind": "extension",
+              "name": "uuid-ossp"
+            }
+          },
+          "table": {}
+        },
+        "id": "extensions",
+        "kind": "postgres-schema"
+      },
+      "pg_catalog": {
+        "entries": {
+          "extension": {
+            "pg_cron": {
+              "kind": "extension",
+              "name": "pg_cron"
+            }
+          },
+          "table": {}
+        },
+        "id": "pg_catalog",
+        "kind": "postgres-schema"
+      },
+      "public": {
+        "entries": {
+          "policy": {
+            "Users_can_delete_their_own_events": {
+              "kind": "policy",
+              "name": "Users can delete their own events",
+              "namespaceId": "public",
+              "operation": "delete",
+              "permissive": true,
+              "roles": [
+                "authenticated"
+              ],
+              "tableName": "events",
+              "using": "(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))"
+            },
+            "Users_can_delete_their_own_reminders": {
+              "kind": "policy",
+              "name": "Users can delete their own reminders",
+              "namespaceId": "public",
+              "operation": "delete",
+              "permissive": true,
+              "roles": [
+                "authenticated"
+              ],
+              "tableName": "reminders",
+              "using": "(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))"
+            },
+            "Users_can_insert_reminders_for_their_own_events": {
+              "kind": "policy",
+              "name": "Users can insert reminders for their own events",
+              "namespaceId": "public",
+              "operation": "insert",
+              "permissive": true,
+              "roles": [
+                "authenticated"
+              ],
+              "tableName": "reminders",
+              "withCheck": "((created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id)) AND (EXISTS ( SELECT 1\n   FROM events e\n  WHERE ((e.id = reminders.event_id) AND (e.created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))))))"
+            },
+            "Users_can_insert_their_own_events": {
+              "kind": "policy",
+              "name": "Users can insert their own events",
+              "namespaceId": "public",
+              "operation": "insert",
+              "permissive": true,
+              "roles": [
+                "authenticated"
+              ],
+              "tableName": "events",
+              "withCheck": "(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))"
+            },
+            "Users_can_insert_their_own_profile": {
+              "kind": "policy",
+              "name": "Users can insert their own profile",
+              "namespaceId": "public",
+              "operation": "insert",
+              "permissive": true,
+              "roles": [
+                "authenticated"
+              ],
+              "tableName": "users",
+              "withCheck": "(clerk_id = (( SELECT auth.jwt() AS jwt) ->> 'sub'::text))"
+            },
+            "Users_can_update_their_own_events": {
+              "kind": "policy",
+              "name": "Users can update their own events",
+              "namespaceId": "public",
+              "operation": "update",
+              "permissive": true,
+              "roles": [
+                "authenticated"
+              ],
+              "tableName": "events",
+              "using": "(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))",
+              "withCheck": "(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))"
+            },
+            "Users_can_update_their_own_profile": {
+              "kind": "policy",
+              "name": "Users can update their own profile",
+              "namespaceId": "public",
+              "operation": "update",
+              "permissive": true,
+              "roles": [
+                "authenticated"
+              ],
+              "tableName": "users",
+              "using": "(clerk_id = (( SELECT auth.jwt() AS jwt) ->> 'sub'::text))",
+              "withCheck": "(clerk_id = (( SELECT auth.jwt() AS jwt) ->> 'sub'::text))"
+            },
+            "Users_can_update_their_own_reminders": {
+              "kind": "policy",
+              "name": "Users can update their own reminders",
+              "namespaceId": "public",
+              "operation": "update",
+              "permissive": true,
+              "roles": [
+                "authenticated"
+              ],
+              "tableName": "reminders",
+              "using": "(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))",
+              "withCheck": "((created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id)) AND (EXISTS ( SELECT 1\n   FROM events e\n  WHERE ((e.id = reminders.event_id) AND (e.created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))))))"
+            },
+            "Users_can_view_their_own_events": {
+              "kind": "policy",
+              "name": "Users can view their own events",
+              "namespaceId": "public",
+              "operation": "select",
+              "permissive": true,
+              "roles": [
+                "authenticated"
+              ],
+              "tableName": "events",
+              "using": "(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))"
+            },
+            "Users_can_view_their_own_profile": {
+              "kind": "policy",
+              "name": "Users can view their own profile",
+              "namespaceId": "public",
+              "operation": "select",
+              "permissive": true,
+              "roles": [
+                "authenticated"
+              ],
+              "tableName": "users",
+              "using": "(clerk_id = (( SELECT auth.jwt() AS jwt) ->> 'sub'::text))"
+            },
+            "Users_can_view_their_own_reminders": {
+              "kind": "policy",
+              "name": "Users can view their own reminders",
+              "namespaceId": "public",
+              "operation": "select",
+              "permissive": true,
+              "roles": [
+                "authenticated"
+              ],
+              "tableName": "reminders",
+              "using": "(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))"
+            }
+          },
+          "rls": {
+            "events": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "events"
+            },
+            "reminders": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "reminders"
+            },
+            "users": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "users"
+            }
+          },
+          "table": {
+            "events": {
+              "columns": {
+                "active_time": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "color": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "#8a83d2"
+                  },
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "created_by": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "event_title": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "subject": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "events_created_by_active_time_idx"
+                  },
+                  "name": "events_created_by_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "created_by"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "events"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "created_by",
+                    "active_time"
+                  ],
+                  "name": "events_created_by_active_time_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ],
+                "name": "events_pkey"
+              },
+              "uniques": []
+            },
+            "reminders": {
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "created_by": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "event_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "event_title": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "reminder_due": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "subject": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "reminders_created_by_reminder_due_idx"
+                  },
+                  "name": "reminders_created_by_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "created_by"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "reminders"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "reminders_event_id_idx"
+                  },
+                  "name": "reminders_event_id_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "event_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "reminders"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "events"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "created_by",
+                    "reminder_due"
+                  ],
+                  "name": "reminders_created_by_reminder_due_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "event_id"
+                  ],
+                  "name": "reminders_event_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ],
+                "name": "reminders_pkey"
+              },
+              "uniques": []
+            },
+            "users": {
+              "columns": {
+                "clerk_id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "email": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "last_logged_in": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ],
+                "name": "users_pkey"
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "clerk_id"
+                  ],
+                  "name": "users_clerk_id_key"
+                }
+              ]
+            }
+          }
+        },
+        "id": "public",
+        "kind": "postgres-schema"
+      },
+      "vault": {
+        "entries": {
+          "extension": {
+            "supabase_vault": {
+              "kind": "extension",
+              "name": "supabase_vault"
+            }
+          },
+          "table": {}
+        },
+        "id": "vault",
+        "kind": "postgres-schema"
+      }
+    },
+    "storageHash": "4713e7327c2e22152713898cf03d5a8df5bf784d6e060770b0a95a90dba686f2"
+  },
+  "requiredCapabilities": [
+    "conn.interactiveTransactions",
+    "db.checkConstraint",
+    "db.defaultInInsert",
+    "db.distinctOn",
+    "db.forKeyShare",
+    "db.forNoKeyUpdate",
+    "db.forShare",
+    "db.forUpdate",
+    "db.insertOnConflictSkip",
+    "db.insertOnConflictTarget",
+    "db.insertOnConflictWithoutTarget",
+    "db.jsonAgg",
+    "db.jsonAggWithoutTruncation",
+    "db.lateral",
+    "db.lockNowait",
+    "db.lockOf",
+    "db.lockSkipLocked",
+    "db.outerReferencesInDerivedTables",
+    "db.returning",
+    "db.scalarList"
+  ],
+  "extensions": {},
+  "meta": {},
+  "_generated": {
+    "warning": "⚠️  GENERATED FILE - DO NOT EDIT",
+    "message": "This file is automatically generated by \"prisma contract emit\".",
+    "regenerate": "To regenerate, run: prisma contract emit"
+  }
+}

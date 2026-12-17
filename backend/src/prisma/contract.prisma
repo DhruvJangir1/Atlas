@@ -1,0 +1,159 @@
+// use prisma-8
+// Contract inferred from the live database schema. Edit as needed, then run `prisma contract emit`.
+
+namespace extensions {
+  extension pg_stat_statements {
+  }
+
+  extension pgcrypto {
+  }
+
+  extension uuid-ossp {
+  }
+}
+
+namespace pg_catalog {
+  extension pg_cron {
+  }
+}
+
+namespace public {
+  model Users {
+    id           Uuid                    @id(map: "users_pkey") @default(sql`gen_random_uuid()`)
+    clerkId      String                  @unique(map: "users_clerk_id_key") @map("clerk_id")
+    email        String
+    createdAt    DateTime(precision: 6)  @default(now()) @map("created_at")
+    lastLoggedIn DateTime(precision: 6)? @map("last_logged_in")
+    events       Events[]
+    reminders    Reminders[]
+
+    @@rls
+    @@map("users")
+  }
+
+  model Events {
+    id         Uuid                   @id(map: "events_pkey") @default(sql`gen_random_uuid()`)
+    createdBy  Uuid                   @map("created_by")
+    subject    String
+    color      String                 @default("#8a83d2")
+    createdAt  DateTime(precision: 6) @default(now()) @map("created_at")
+    activeTime DateTime(precision: 6) @map("active_time")
+    eventTitle String                 @map("event_title")
+    reminders  Reminders[]
+    users      Users                  @relation(fields: [createdBy], references: [id], onDelete: Cascade, map: "events_created_by_fkey", index: "events_created_by_active_time_idx")
+
+    @@index([createdBy, activeTime], map: "events_created_by_active_time_idx")
+    @@rls
+    @@map("events")
+  }
+
+  model Reminders {
+    id          Uuid                   @id(map: "reminders_pkey") @default(sql`gen_random_uuid()`)
+    eventId     Uuid                   @map("event_id")
+    createdBy   Uuid                   @map("created_by")
+    reminderDue DateTime(precision: 6) @map("reminder_due")
+    createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+    subject     String
+    eventTitle  String                 @map("event_title")
+    users       Users                  @relation(fields: [createdBy], references: [id], onDelete: Cascade, map: "reminders_created_by_fkey", index: "reminders_created_by_reminder_due_idx")
+    event       Events                 @relation(fields: [eventId], references: [id], onDelete: Cascade, map: "reminders_event_id_fkey")
+
+    @@index([createdBy, reminderDue], map: "reminders_created_by_reminder_due_idx")
+    @@index([eventId], map: "reminders_event_id_idx")
+    @@rls
+    @@map("reminders")
+  }
+
+  policy_delete Users_can_delete_their_own_events {
+    target = Events
+    roles = [authenticated]
+    using = sql`(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))`
+    @@map("Users can delete their own events")
+  }
+
+  policy_delete Users_can_delete_their_own_reminders {
+    target = Reminders
+    roles = [authenticated]
+    using = sql`(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))`
+    @@map("Users can delete their own reminders")
+  }
+
+  policy_insert Users_can_insert_reminders_for_their_own_events {
+    target = Reminders
+    roles = [authenticated]
+    withCheck = sql`
+  ((created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id)) AND (EXISTS ( SELECT 1
+     FROM events e
+    WHERE ((e.id = reminders.event_id) AND (e.created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))))))
+  `
+    @@map("Users can insert reminders for their own events")
+  }
+
+  policy_insert Users_can_insert_their_own_events {
+    target = Events
+    roles = [authenticated]
+    withCheck = sql`(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))`
+    @@map("Users can insert their own events")
+  }
+
+  policy_insert Users_can_insert_their_own_profile {
+    target = Users
+    roles = [authenticated]
+    withCheck = sql`(clerk_id = (( SELECT auth.jwt() AS jwt) ->> 'sub'::text))`
+    @@map("Users can insert their own profile")
+  }
+
+  policy_update Users_can_update_their_own_events {
+    target = Events
+    roles = [authenticated]
+    using = sql`(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))`
+    withCheck = sql`(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))`
+    @@map("Users can update their own events")
+  }
+
+  policy_update Users_can_update_their_own_profile {
+    target = Users
+    roles = [authenticated]
+    using = sql`(clerk_id = (( SELECT auth.jwt() AS jwt) ->> 'sub'::text))`
+    withCheck = sql`(clerk_id = (( SELECT auth.jwt() AS jwt) ->> 'sub'::text))`
+    @@map("Users can update their own profile")
+  }
+
+  policy_update Users_can_update_their_own_reminders {
+    target = Reminders
+    roles = [authenticated]
+    using = sql`(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))`
+    withCheck = sql`
+  ((created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id)) AND (EXISTS ( SELECT 1
+     FROM events e
+    WHERE ((e.id = reminders.event_id) AND (e.created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))))))
+  `
+    @@map("Users can update their own reminders")
+  }
+
+  policy_select Users_can_view_their_own_events {
+    target = Events
+    roles = [authenticated]
+    using = sql`(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))`
+    @@map("Users can view their own events")
+  }
+
+  policy_select Users_can_view_their_own_profile {
+    target = Users
+    roles = [authenticated]
+    using = sql`(clerk_id = (( SELECT auth.jwt() AS jwt) ->> 'sub'::text))`
+    @@map("Users can view their own profile")
+  }
+
+  policy_select Users_can_view_their_own_reminders {
+    target = Reminders
+    roles = [authenticated]
+    using = sql`(created_by = ( SELECT private.atlas_current_user_id() AS atlas_current_user_id))`
+    @@map("Users can view their own reminders")
+  }
+}
+
+namespace vault {
+  extension supabase_vault {
+  }
+}

@@ -1,0 +1,101 @@
+# Atlas
+
+Atlas is a calendar web app for students to track assignments, homework, and tests in a familiar Google Calendar-style interface.
+
+The app includes:
+- a landing page with an interactive sample calendar preview,
+- Clerk-powered sign in/sign up,
+- an authenticated calendar workspace (Day/Week/Month/Year views),
+- event creation with multiple reminder rows (reminders are stored/displayed; delivery is not implemented),
+- a small Express backend that verifies Clerk sessions and reads/writes Atlas data through Prisma ORM over PostgreSQL.
+
+## Repo structure
+
+- `src/` — React + TypeScript + Vite frontend
+- `backend/` — Express + TypeScript API (compiled to `backend/dist`)
+- `backend/src/prisma/` — Prisma ORM runtime, contract, and generated artifacts
+- `backend/prisma/migrations/` — Prisma migration workspace (reference and contract snapshot only; no proven baseline/apply workflow)
+- `supabase/migrations/` — canonical SQL helpers, triggers, grants, RLS policies, and initplan behavior
+- `prisma.config.ts` — root Prisma ORM configuration
+- `PRD.md`, `PRODUCT.md`, `DESIGN.md` — product/visual context
+- `AGENTS.md` — agent-focused codebase guide
+
+## Tech stack
+
+- Frontend: React 19, TypeScript, Vite, `@clerk/react`, plain CSS
+- Backend: Node.js, Express 5, `@clerk/backend`, Prisma ORM 8 RC
+- Data/auth: Clerk (auth) + PostgreSQL through Prisma ORM (`DATABASE_URL`)
+
+## Local development
+
+### 1) Frontend
+
+```bash
+npm install
+npm run dev
+```
+
+Frontend runs with Vite (default: `http://localhost:5173`).
+
+### 2) Backend
+
+```bash
+cd backend
+npm install
+npm run build
+npm start
+```
+
+Backend runs on `http://localhost:3000` by default.
+
+For backend TypeScript watching during development:
+
+```bash
+cd backend
+npm run watch
+```
+
+> Note: `backend/package.json` also has a `dev` script, but it runs build/start before nodemon and can be confusing. Prefer running `watch` and `start` in separate terminals.
+
+## Environment variables (names only)
+
+Do not commit secrets. Create local `.env` files as needed.
+
+### Frontend (`.env` at repo root)
+- `VITE_CLERK_PUBLISHABLE_KEY`
+- `VITE_API_URL` (optional; defaults to `http://localhost:3000`)
+
+### Backend (`backend/.env`)
+- `PORT` (optional, default `3000`)
+- `NODE_ENV`
+- `ALLOWED_ORIGINS` (comma-separated; preferred) or `WEB_ORIGIN`
+- `CLERK_SECRET_KEY`
+- `CLERK_AUTHORIZED_PARTIES` (optional, comma-separated)
+- `DATABASE_URL`
+- `ATLAS_SESSION_COOKIE_NAME` (optional)
+- `ATLAS_SESSION_COOKIE_DOMAIN` (optional)
+
+## API overview (current)
+
+- `GET /api/health`
+- `POST /api/auth/session` — verify Clerk session token, upsert Atlas user, set httpOnly session cookie
+- `GET /api/auth/me` — current authenticated user
+- `POST /api/auth/logout` — clear session cookie
+- `GET /api/events` — list current user's events + reminders
+- `POST /api/events` — create event (and optional reminders)
+- `GET /api/events/:eventId` — fetch one event
+
+## Current limitations
+
+- Event edit/delete is local-only in the UI right now (backend update/delete endpoints are not implemented).
+- Reminder times are stored and shown, but reminder delivery (email/cron) is not implemented.
+- No automated backend/frontend test suite is configured yet.
+
+## More details
+
+- `AGENTS.md` — codebase map and implementation notes for coding agents
+- `PRODUCT.md` — product behavior/scope
+- `DESIGN.md` — UI/design system notes
+- `supabase/migrations/` — canonical SQL source for helper functions, triggers, grants, and RLS behavior
+
+Prisma migration generation or apply requires a reviewed baseline/forward migration plan. The current Prisma migration tree contains only a reference and contract snapshot; do not initialize/reset the database or apply schema changes against a populated database.

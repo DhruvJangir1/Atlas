@@ -1,0 +1,5 @@
+project_id = "wmdhktyzcxkcklmreorp"
+
+[auth.third_party.clerk]
+enabled = true
+domain = "solid-minnow-3367.clerk.accounts.dev"
