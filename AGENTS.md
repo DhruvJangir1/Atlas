@@ -91,14 +91,14 @@ Current shipped-ish capabilities in code:
 - Watch TS only: `npm run watch`
 - `npm run dev` currently runs `npm run build && npm start && nodemon server.js` (builds, starts, then starts nodemon). Prefer running build/watch + start explicitly to avoid confusion.
 
-Backend default port is `3000`; frontend defaults API base URL to `http://localhost:3000` when `VITE_RENDER_API_URL` is unset.
+Backend default port is `3000`; set `VITE_RENDER_API_URL` to `http://localhost:3000` for local development. The frontend throws an error if this variable is missing or blank.
 
 ## Environment variables (names only, no secrets)
 Do not read or commit `.env` files. Configure values locally/secretly.
 
 ### Frontend
 - `VITE_CLERK_PUBLISHABLE_KEY` — Clerk publishable key used by `ClerkProvider`.
-- `VITE_RENDER_API_URL` — optional backend base URL (e.g. `http://localhost:3000`); trailing slash is trimmed.
+- `VITE_RENDER_API_URL` — required backend base URL (e.g. `http://localhost:3000` locally or the deployed Render URL); trailing slash is trimmed.
 
 ### Backend
 - `PORT` — optional API port (default `3000`).

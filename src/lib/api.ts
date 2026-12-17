@@ -1,6 +1,12 @@
-const API_BASE_URL =
-  (import.meta.env.VITE_RENDER_API_URL as string | undefined)?.replace(/\/$/, '') ??
-  'http://localhost:3000';
+const configuredApiBaseUrl = import.meta.env.VITE_RENDER_API_URL as string | undefined;
+
+if (!configuredApiBaseUrl?.trim()) {
+  throw new Error(
+    'Missing required environment variable VITE_RENDER_API_URL. Set it to the backend API base URL before starting the app.',
+  );
+}
+
+const API_BASE_URL = configuredApiBaseUrl.trim().replace(/\/$/, '');
 
 export class ApiError extends Error {
   readonly status: number;

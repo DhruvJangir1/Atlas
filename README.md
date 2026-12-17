@@ -63,7 +63,7 @@ Do not commit secrets. Create local `.env` files as needed.
 
 ### Frontend (`.env` at repo root)
 - `VITE_CLERK_PUBLISHABLE_KEY`
-- `VITE_RENDER_API_URL` (optional; defaults to `http://localhost:3000`)
+- `VITE_RENDER_API_URL` (required; backend API base URL, such as `http://localhost:3000` for local development)
 
 ### Backend (`backend/.env`)
 - `PORT` (optional, default `3000`)
