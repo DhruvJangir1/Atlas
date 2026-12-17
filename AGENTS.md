@@ -17,7 +17,7 @@ Current shipped-ish capabilities in code:
   - `auth/` — `SignInPage.tsx` (Clerk UI), `AuthGuard.tsx`.
   - `components/page/` — `LandingPage.tsx` (marketing + local preview), `CalendarPage.tsx` (real app state + backend sync).
   - `components/` — calendar UI split into `header/`, `sidebar/`, `grid/`, `modal/`.
-  - `lib/api.ts` — small fetch wrapper (`credentials: 'include'`, JSON, `VITE_API_URL`).
+  - `lib/api.ts` — small fetch wrapper (`credentials: 'include'`, JSON, `VITE_RENDER_API_URL`).
   - `lib/atlasApi.ts` — frontend-to-backend API calls + API<->UI mapping.
   - `dateUtils.ts`, `types.ts`, `sampleData.ts`, `index.css`, `App.css`.
 - `backend/` — Express 5 REST API (TypeScript source in `backend/src`, compiled JS in `backend/dist`).
@@ -91,14 +91,14 @@ Current shipped-ish capabilities in code:
 - Watch TS only: `npm run watch`
 - `npm run dev` currently runs `npm run build && npm start && nodemon server.js` (builds, starts, then starts nodemon). Prefer running build/watch + start explicitly to avoid confusion.
 
-Backend default port is `3000`; frontend defaults API base URL to `http://localhost:3000` when `VITE_API_URL` is unset.
+Backend default port is `3000`; frontend defaults API base URL to `http://localhost:3000` when `VITE_RENDER_API_URL` is unset.
 
 ## Environment variables (names only, no secrets)
 Do not read or commit `.env` files. Configure values locally/secretly.
 
 ### Frontend
 - `VITE_CLERK_PUBLISHABLE_KEY` — Clerk publishable key used by `ClerkProvider`.
-- `VITE_API_URL` — optional backend base URL (e.g. `http://localhost:3000`); trailing slash is trimmed.
+- `VITE_RENDER_API_URL` — optional backend base URL (e.g. `http://localhost:3000`); trailing slash is trimmed.
 
 ### Backend
 - `PORT` — optional API port (default `3000`).
