@@ -20,7 +20,10 @@ dist-ssr
 .opencode/
 .impeccable/
 .github/skills/
-
+.claude
+.claude/skills/
+.github
+.cursor
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
