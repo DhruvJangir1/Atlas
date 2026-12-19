@@ -91,14 +91,14 @@ Current shipped-ish capabilities in code:
 - Watch TS only: `npm run watch`
 - `npm run dev` currently runs `npm run build && npm start && nodemon server.js` (builds, starts, then starts nodemon). Prefer running build/watch + start explicitly to avoid confusion.
 
-Backend default port is `3000`; set `VITE_RENDER_API_URL` to `http://localhost:3000` for local development. The frontend throws an error if this variable is missing or blank.
+Backend default port is `3000`. For local development, set `VITE_RENDER_API_URL` to `http://localhost:3000` and run a local backend. For deployed builds, set `VITE_RENDER_API_URL` to the Render web service base URL in the build environment before building; the frontend throws an error if this variable is missing or blank.
 
 ## Environment variables (names only, no secrets)
 Do not read or commit `.env` files. Configure values locally/secretly.
 
 ### Frontend
 - `VITE_CLERK_PUBLISHABLE_KEY` — required Clerk publishable key used by `ClerkProvider`.
-- `VITE_RENDER_API_URL` — required deployed Render backend base URL; trailing slash is trimmed.
+- `VITE_RENDER_API_URL` — required Render **web service** base URL (e.g. `https://<service>.onrender.com`), not a Render deploy-hook URL. Vite inlines it at build time, so set it in the hosting/build environment before `npm run build` and redeploy after changing it. Use `http://localhost:3000` only for a local backend; trailing slash is trimmed.
 
 ### Backend
 - `PORT` — required API port; Render supplies this for the web service.
