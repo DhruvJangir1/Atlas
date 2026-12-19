@@ -55,6 +55,8 @@ cd backend
 npm run watch
 ```
 
+If you point the frontend at a local backend, set `VITE_RENDER_API_URL=http://localhost:3000` before starting Vite. If you point it at the deployed backend, use the Render web service URL (not a deploy hook).
+
 > Note: `backend/package.json` also has a `dev` script, but it runs build/start before nodemon and can be confusing. Prefer running `watch` and `start` in separate terminals.
 
 ## Environment variables (names only)
@@ -63,7 +65,7 @@ Do not commit secrets. Create local `.env` files as needed.
 
 ### Frontend (`.env` at repo root)
 - `VITE_CLERK_PUBLISHABLE_KEY` (required)
-- `VITE_RENDER_API_URL` (required; deployed Render Web Service base URL)
+- `VITE_RENDER_API_URL` (required; Render **web service** base URL, e.g. `https://<service>.onrender.com`, not a deploy-hook URL). Vite inlines this at build time, so it must be set in the hosting/build environment before `npm run build`; redeploy after changing it. Use `http://localhost:3000` only for a local backend.
 
 ### Backend (`backend/.env`)
 - `PORT` (required; supplied by Render for the backend web service)
