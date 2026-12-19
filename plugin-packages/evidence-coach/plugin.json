@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "evidence-coach",
+  "version": "1.0.0",
+  "description": "Evidence-based coaching guidance for training, recovery, mobility, and evaluation of fitness research.",
+  "homepage": "https://github.com/0x2668/evidence-coach",
+  "repository": "https://github.com/0x2668/evidence-coach",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Evidence Coach",
+        "shortDescription": "Evidence-based fitness coach",
+        "longDescription": "Evidence-based guidance for strength, hypertrophy, endurance, climbing, mobility, recovery, training plans, and evaluation of fitness research, with safety screening and age-aware scope limits.",
+        "category": "Education & Research",
+        "defaultPrompt": "Help me with a safe, evidence-based training question.",
+        "developerName": "0x2668"
+      }
+    }
+  }
+}
