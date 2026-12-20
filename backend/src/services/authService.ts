@@ -36,7 +36,7 @@ export async function upsertClerkUser(claims: SessionClaims): Promise<AtlasUser>
       if (existing) {
         const updated = await tx.orm.public.Users
           .where({ id: existing.id })
-          .update({ email, lastLoggedIn });
+          .updateFirst({ email, lastLoggedIn });
 
         if (!updated) {
           throw new HttpError(500, 'Unable to save Clerk user in Supabase');
