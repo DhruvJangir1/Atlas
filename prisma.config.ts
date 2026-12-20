@@ -30,7 +30,7 @@ function repairDatabaseUrl(url: string | undefined): string | undefined {
 
 export default definePrismaConfig({
   skills: {
-    agents: ["claude", "cursor", "agents", "devin", "opencode"],
+    agents: ["claude", "cursor", "agents", "devin"],
   },
   orm: ormConfig({
     contract: {
