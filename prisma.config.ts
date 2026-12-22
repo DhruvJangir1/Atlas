@@ -3,8 +3,8 @@ import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/o
 import { definePrismaConfig } from 'prisma/config';
 
 // Load env for CLI/config without printing secrets. Backend keeps DATABASE_URL.
-config({ path: '.env', quiet: true });
-config({ path: 'backend/.env', override: false, quiet: true });
+config({ path: 'backend/.env', quiet: true });
+config({ path: '.env', override: false, quiet: true });
 
 function repairDatabaseUrl(url: string | undefined): string | undefined {
   if (!url) return url;
