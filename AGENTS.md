@@ -124,6 +124,7 @@ Do not read or commit `.env` files. Configure values locally/secretly.
 - **Generated/build artifacts:** `backend/dist` exists. If backend source changes, rebuild so runtime (`server.js` -> `dist/server.js`) matches.
 
 ## What not to touch / cautions
+- **No commits without explicit consent.** Never commit or stage-and-commit changes unless the user explicitly asks for a commit. Leave edits uncommitted in the working tree and ask first — this applies even during agent/subagent workflows.
 - Do not commit or expose secrets (`.env`, Clerk secret key, database credentials, tokens).
 - Do not hand-edit `node_modules/` or unrelated generated output.
 - Keep `supabase/migrations/` canonical for SQL-only helpers, triggers, grants, and RLS/initplan behavior. Do not apply Prisma schema changes until a reviewed baseline/forward migration plan is established.
