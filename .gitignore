@@ -16,18 +16,19 @@ dist
 dist-ssr
 *.local
 
+# Agent / skill tool folders
 .agents/
-.devin/
-.opencode/
-.impeccable/
-.github/skills/
-.claude
 .claude/
-.claude/skills
-.github
-.github/
 .cursor/
+.devin/
+.github/agents/
+.github/hooks/
+.github/skills/
+.impeccable/
+.opencode/
 .superpowers/
+plugin-packages/
+repo-archives/
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
