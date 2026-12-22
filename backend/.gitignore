@@ -28,6 +28,11 @@ dist-ssr
 .impeccable/
 .opencode/
 .superpowers/
+.superpowers/sdd/
+.superpowers/brainstorm/
+.superpowers/plans/
+.superpowers/specs/
+.superpowers/diagnosing-superpowers/
 plugin-packages/
 repo-archives/
 
