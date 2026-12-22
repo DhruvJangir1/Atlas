@@ -18,20 +18,31 @@ export class ApiError extends Error {
   }
 }
 
-type SessionTokenProvider = () => Promise<string | null>;
-
 const RENEWABLE_401_MESSAGES = new Set([
   'Missing Atlas session cookie',
   'Invalid or expired Clerk session',
+  'Refresh session expired',
+  'Invalid refresh session',
 ]);
 
-let sessionTokenProvider: SessionTokenProvider | null = null;
-let renewalInFlight: Promise<void> | null = null;
+type SessionResponse = {
+  accessExpiresAt: string | null;
+};
 
-export function setSessionTokenProvider(
-  provider: (() => Promise<string | null>) | null,
-): void {
-  sessionTokenProvider = provider;
+let accessExpiresAtMs: number | null = null;
+let refreshInFlight: Promise<number> | null = null;
+
+export function setAccessExpiresAt(value: string | null): void {
+  const parsed = value ? Date.parse(value) : NaN;
+  accessExpiresAtMs = Number.isFinite(parsed) ? parsed : null;
+}
+
+export function clearAccessExpiresAt(): void {
+  accessExpiresAtMs = null;
+}
+
+export function getAccessExpiresAtMs(): number | null {
+  return accessExpiresAtMs;
 }
 
 async function sendRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -66,34 +77,43 @@ async function sendRequest<T>(path: string, init: RequestInit = {}): Promise<T> 
   return payload as T;
 }
 
-async function renewSession(): Promise<void> {
-  const provider = sessionTokenProvider;
-  if (!provider) {
-    throw new Error('No session token provider registered');
-  }
-
-  const token = await provider();
-  if (!token) {
-    throw new Error('Clerk session token was not available');
-  }
-
-  await sendRequest('/api/auth/session', {
+async function performRefresh(): Promise<number> {
+  const response = await sendRequest<SessionResponse>('/api/auth/refresh', {
     method: 'POST',
-    body: JSON.stringify({ sessionToken: token }),
   });
+  setAccessExpiresAt(response.accessExpiresAt);
+  if (accessExpiresAtMs === null) {
+    throw new Error('Backend did not return an access token expiry');
+  }
+  return accessExpiresAtMs;
 }
 
-function getRenewal(): Promise<void> {
-  if (!renewalInFlight) {
-    renewalInFlight = renewSession().finally(() => {
-      renewalInFlight = null;
+export function refreshBackendSession(): Promise<number> {
+  if (!refreshInFlight) {
+    refreshInFlight = performRefresh().catch((error: unknown) => {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        clearAccessExpiresAt();
+        window.dispatchEvent(new CustomEvent('atlas:session-expired'));
+      }
+      throw error;
+    }).finally(() => {
+      refreshInFlight = null;
     });
   }
 
-  return renewalInFlight;
+  return refreshInFlight;
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const isAuthRequest = path.startsWith('/api/auth/');
+  if (
+    !isAuthRequest &&
+    accessExpiresAtMs !== null &&
+    Date.now() >= accessExpiresAtMs - 12_000
+  ) {
+    await refreshBackendSession();
+  }
+
   try {
     return await sendRequest<T>(path, init);
   } catch (error) {
@@ -101,11 +121,9 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
       error instanceof ApiError &&
       error.status === 401 &&
       RENEWABLE_401_MESSAGES.has(error.message) &&
-      path !== '/api/auth/session' &&
-      path !== '/api/auth/logout' &&
-      sessionTokenProvider
+      !isAuthRequest
     ) {
-      await getRenewal();
+      await refreshBackendSession();
       return await sendRequest<T>(path, init);
     }
 

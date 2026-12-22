@@ -6,6 +6,7 @@ import { ReminderList } from './ReminderList';
 type EventModalProps = {
   initialDraft: EventDraft;
   isEditing: boolean;
+  isSubmitting: boolean;
   onSave: (draft: EventDraft) => void;
   onDelete: (eventId: string) => void;
   onCancel: () => void;
@@ -21,6 +22,7 @@ function createReminderId(): string {
 export function EventModal({
   initialDraft,
   isEditing,
+  isSubmitting,
   onSave,
   onDelete,
   onCancel,
@@ -120,9 +122,9 @@ export function EventModal({
           <button
             type="button"
             className="save-btn"
-            disabled={!canSave}
+            disabled={!canSave || isSubmitting}
             onClick={() => {
-              if (!canSave) {
+              if (!canSave || isSubmitting) {
                 return;
               }
               onSave({
@@ -132,7 +134,7 @@ export function EventModal({
               });
             }}
           >
-            Save
+            {isSubmitting ? 'Saving...' : 'Save'}
           </button>
         </footer>
       </section>

@@ -759,6 +759,7 @@ export function LandingPage({ onSignIn, onSignUp }: LandingPageProps) {
           key={modalKey}
           initialDraft={initialDraft}
           isEditing={modalState.kind === 'edit'}
+          isSubmitting={false}
           onSave={handleSaveEvent}
           onDelete={handleDeleteEvent}
           onCancel={() => {
