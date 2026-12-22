@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { CalendarView, EventDraft, EventItem } from '../../types';
 import { createEventDraft, getVisibleDates, moveSelectedDate, toDateKey } from '../../dateUtils';
+import { setSessionTokenProvider } from '../../lib/api';
 import { createBackendSession, createEvent, fetchOwnEvents, logoutBackendSession } from '../../lib/atlasApi';
 import { CalendarGrid } from '../grid/CalendarGrid';
 import { CalendarHeader } from '../header/CalendarHeader';
@@ -87,10 +88,12 @@ export function CalendarPage() {
       }
     }
 
+    setSessionTokenProvider(() => getToken({ skipCache: true }));
     void syncSession();
 
     return () => {
       cancelled = true;
+      setSessionTokenProvider(null);
     };
   }, [getToken, isLoaded, isSignedIn]);
 

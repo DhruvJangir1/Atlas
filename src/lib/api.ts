@@ -18,7 +18,23 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+type SessionTokenProvider = () => Promise<string | null>;
+
+const RENEWABLE_401_MESSAGES = new Set([
+  'Missing Atlas session cookie',
+  'Invalid or expired Clerk session',
+]);
+
+let sessionTokenProvider: SessionTokenProvider | null = null;
+let renewalInFlight: Promise<void> | null = null;
+
+export function setSessionTokenProvider(
+  provider: (() => Promise<string | null>) | null,
+): void {
+  sessionTokenProvider = provider;
+}
+
+async function sendRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
 
   if (init.body && !headers.has('Content-Type')) {
@@ -48,4 +64,51 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   }
 
   return payload as T;
+}
+
+async function renewSession(): Promise<void> {
+  const provider = sessionTokenProvider;
+  if (!provider) {
+    throw new Error('No session token provider registered');
+  }
+
+  const token = await provider();
+  if (!token) {
+    throw new Error('Clerk session token was not available');
+  }
+
+  await sendRequest('/api/auth/session', {
+    method: 'POST',
+    body: JSON.stringify({ sessionToken: token }),
+  });
+}
+
+function getRenewal(): Promise<void> {
+  if (!renewalInFlight) {
+    renewalInFlight = renewSession().finally(() => {
+      renewalInFlight = null;
+    });
+  }
+
+  return renewalInFlight;
+}
+
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  try {
+    return await sendRequest<T>(path, init);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status === 401 &&
+      RENEWABLE_401_MESSAGES.has(error.message) &&
+      path !== '/api/auth/session' &&
+      path !== '/api/auth/logout' &&
+      sessionTokenProvider
+    ) {
+      await getRenewal();
+      return await sendRequest<T>(path, init);
+    }
+
+    throw error;
+  }
 }
