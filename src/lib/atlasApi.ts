@@ -1,5 +1,5 @@
 import type { EventDraft, EventItem, Reminder } from '../types';
-import { apiRequest } from './api';
+import { apiRequest, clearAccessExpiresAt, setAccessExpiresAt } from './api';
 
 interface ApiReminder {
   id: string;
@@ -38,6 +38,8 @@ interface SessionResponse {
     clerk_id: string;
     email: string;
   };
+  accessExpiresAt: string | null;
+  refreshExpiresAt: string;
 }
 
 interface CreateEventResponse {
@@ -83,10 +85,11 @@ function mapEvent(event: ApiEvent): EventItem {
 }
 
 export async function createBackendSession(sessionToken: string): Promise<void> {
-  await apiRequest<SessionResponse>('/api/auth/session', {
+  const response = await apiRequest<SessionResponse>('/api/auth/session', {
     method: 'POST',
     body: JSON.stringify({ sessionToken }),
   });
+  setAccessExpiresAt(response.accessExpiresAt);
 }
 
 export async function fetchOwnEvents(): Promise<EventItem[]> {
@@ -112,7 +115,11 @@ export async function createEvent(draft: EventDraft): Promise<EventItem> {
 }
 
 export async function logoutBackendSession(): Promise<void> {
-  await apiRequest<{ signedOut: boolean }>('/api/auth/logout', {
-    method: 'POST',
-  });
+  try {
+    await apiRequest<{ signedOut: boolean }>('/api/auth/logout', {
+      method: 'POST',
+    });
+  } finally {
+    clearAccessExpiresAt();
+  }
 }

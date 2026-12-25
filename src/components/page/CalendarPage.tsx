@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import type { CalendarView, EventDraft, EventItem } from '../../types';
 import { createEventDraft, getVisibleDates, moveSelectedDate, toDateKey } from '../../dateUtils';
-import { setSessionTokenProvider } from '../../lib/api';
-import { createBackendSession, createEvent, fetchOwnEvents, logoutBackendSession } from '../../lib/atlasApi';
+import { startSessionKeepAlive, stopSessionKeepAlive } from '../../lib/sessionKeepAlive';
+import { createBackendSession, createEvent, fetchOwnEvents } from '../../lib/atlasApi';
 import { CalendarGrid } from '../grid/CalendarGrid';
 import { CalendarHeader } from '../header/CalendarHeader';
 import { CalendarSidebar } from '../sidebar/CalendarSidebar';
@@ -42,6 +42,8 @@ export function CalendarPage() {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const submissionInFlight = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,7 +57,6 @@ export function CalendarPage() {
         setEvents([]);
         setSyncError(null);
         setIsSyncing(false);
-        void logoutBackendSession().catch(() => undefined);
         return;
       }
 
@@ -70,6 +71,8 @@ export function CalendarPage() {
         }
 
         await createBackendSession(token);
+        if (cancelled) return;
+        startSessionKeepAlive();
         const ownEvents = await fetchOwnEvents();
 
         if (!cancelled) {
@@ -88,12 +91,17 @@ export function CalendarPage() {
       }
     }
 
-    setSessionTokenProvider(() => getToken({ skipCache: true }));
     void syncSession();
+
+    const handleSessionExpired = () => {
+      setSyncError('Your session expired. Sign in again to continue.');
+    };
+    window.addEventListener('atlas:session-expired', handleSessionExpired);
 
     return () => {
       cancelled = true;
-      setSessionTokenProvider(null);
+      stopSessionKeepAlive();
+      window.removeEventListener('atlas:session-expired', handleSessionExpired);
     };
   }, [getToken, isLoaded, isSignedIn]);
 
@@ -137,38 +145,38 @@ export function CalendarPage() {
   };
 
   const handleSaveEvent = async (draft: EventDraft) => {
+    if (submissionInFlight.current) return;
     if (!isSignedIn) {
       setSyncError('Sign in to save events.');
       return;
     }
 
-    // Backend guide currently implements create + view only.
-    // Existing events are edited locally until an update endpoint exists.
-    if (draft.id.length > 0) {
-      setEvents((currentEvents) =>
-        currentEvents.map((event) => {
-          if (event.id !== draft.id) {
-            return event;
-          }
-          return {
-            id: draft.id,
-            title: draft.title,
-            subject: draft.subject,
-            date: draft.date,
-            time: draft.time,
-            color: draft.color,
-            reminders: draft.reminders.map((reminder) => ({ ...reminder })),
-          };
-        }),
-      );
-      setModalState({ kind: 'closed' });
-      return;
-    }
-
-    setIsSyncing(true);
-    setSyncError(null);
+    submissionInFlight.current = true;
+    setIsSubmitting(true);
 
     try {
+      // Existing events are edited locally until an update endpoint exists.
+      if (draft.id.length > 0) {
+        setEvents((currentEvents) =>
+          currentEvents.map((event) => {
+            if (event.id !== draft.id) return event;
+            return {
+              id: draft.id,
+              title: draft.title,
+              subject: draft.subject,
+              date: draft.date,
+              time: draft.time,
+              color: draft.color,
+              reminders: draft.reminders.map((reminder) => ({ ...reminder })),
+            };
+          }),
+        );
+        setModalState({ kind: 'closed' });
+        return;
+      }
+
+      setIsSyncing(true);
+      setSyncError(null);
       const created = await createEvent(draft);
       setEvents((currentEvents) => [...currentEvents, created]);
       setModalState({ kind: 'closed' });
@@ -177,6 +185,8 @@ export function CalendarPage() {
       setSyncError(message);
     } finally {
       setIsSyncing(false);
+      submissionInFlight.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -246,6 +256,7 @@ export function CalendarPage() {
           key={modalKey}
           initialDraft={initialDraft}
           isEditing={modalState.kind === 'edit'}
+          isSubmitting={isSubmitting}
           onSave={handleSaveEvent}
           onDelete={handleDeleteEvent}
           onCancel={handleCloseModal}

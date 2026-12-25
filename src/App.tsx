@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import './App.css';
+import { logoutBackendSession } from './lib/atlasApi';
 import { AuthGuard } from './auth/AuthGuard';
 import { SignInPage } from './auth/SignInPage';
 import { CalendarPage } from './components/page/CalendarPage';
@@ -11,6 +12,19 @@ type PublicView = 'landing' | 'signIn' | 'signUp';
 function App() {
   const { isLoaded, isSignedIn } = useAuth();
   const [publicView, setPublicView] = useState<PublicView>('landing');
+  const wasSignedIn = useRef(false);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (isSignedIn) {
+      wasSignedIn.current = true;
+      return;
+    }
+    if (wasSignedIn.current) {
+      wasSignedIn.current = false;
+      void logoutBackendSession().catch(() => undefined);
+    }
+  }, [isLoaded, isSignedIn]);
 
   if (!isLoaded) {
     return (

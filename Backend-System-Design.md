@@ -3,7 +3,7 @@
 ## 1. Overview
 
 The backend is a small Express + TypeScript REST API that:
-- verifies Clerk session tokens,
+- verifies Clerk session tokens and rotates opaque refresh sessions,
 - creates/reads Atlas users in PostgreSQL through Prisma ORM,
 - creates/reads events and reminders for the authenticated user.
 
@@ -32,12 +32,13 @@ backend/
       contract.prisma        # database contract source
       contract.json          # runtime contract copied into dist at build
     routes/
-      auth.ts               # session/me/logout
+      auth.ts               # session/refresh/me/logout
       eventHandler.ts       # event create/read endpoints
     middleware/
       authenticate.ts       # cookie session auth -> req.auth
     services/
       authService.ts        # upsert/find Atlas user
+      refreshSessionService.ts # hashed refresh token creation, rotation, replay detection, revocation
       eventService.ts       # validate input, create/read events+reminders
     lib/
       verifySession.ts      # Clerk token verification
@@ -60,8 +61,10 @@ Common/optional:
 - `NODE_ENV`
 - `ALLOWED_ORIGINS` (comma-separated; preferred) or `WEB_ORIGIN` (fallback, default `http://localhost:5173`)
 - `CLERK_AUTHORIZED_PARTIES` (comma-separated)
-- `ATLAS_SESSION_COOKIE_NAME` (default `atlas_session`)
+- `ATLAS_SESSION_COOKIE_NAME` (required)
 - `ATLAS_SESSION_COOKIE_DOMAIN`
+- `ATLAS_REFRESH_COOKIE_NAME` (required)
+- `ATLAS_REFRESH_TTL_DAYS` (optional positive integer, default `7`)
 
 Cookie behavior:
 - `httpOnly: true`
@@ -70,24 +73,25 @@ Cookie behavior:
 
 ## 5. Auth flow (actual)
 
-1. Frontend sends Clerk session token to `POST /api/auth/session`.
-2. Backend verifies token with Clerk (`verifyToken` + secret key / authorized parties).
-3. Backend fetches Clerk user and upserts a row in PostgreSQL `users` (`clerk_id`, `email`, `last_logged_in`) through `db.orm`.
-4. Backend stores the Clerk token in an httpOnly cookie (`atlas_session` by default).
+1. Frontend sends a Clerk session token to `POST /api/auth/session`.
+2. Backend verifies the JWT, requires its `sid` and `exp`, checks that Clerk reports the session active, and upserts the Atlas user.
+3. Backend stores the JWT in the short-lived httpOnly `atlas_session` cookie and a random opaque token in the httpOnly `atlas_refresh` cookie. Only the SHA-256 hash of the refresh token is stored in `refresh_sessions`; its expiry is capped by the Clerk session expiry.
+4. Before access expiry, the frontend calls `POST /api/auth/refresh`. Backend requires an allowed `Origin`, finds the refresh row by hash, checks Clerk session liveness, mints and verifies a fresh Clerk JWT, and rotates the refresh token. Reuse of a replaced token revokes its family.
 5. Protected endpoints use `authenticate` middleware:
    - read cookie
    - verify token with Clerk
    - load Atlas user by `clerk_id`
    - attach `{ clerkUserId, user }` to `req.auth`
 
-`POST /api/auth/logout` clears the session cookie.
+`POST /api/auth/logout` revokes the presented refresh row and clears both cookies. The frontend keep-alive refreshes on a timer and when a visible tab wakes near expiry. It stops on refresh 401/403; transient failures use bounded backoff. The event modal locks Save while a submission is in flight.
 
 ## 6. API routes (current)
 
 Public:
 - `GET /api/health` -> `{ status: "ok" }`
-- `POST /api/auth/session` -> verifies token, sets cookie, returns `{ user }`
-- `POST /api/auth/logout` -> clears cookie
+- `POST /api/auth/session` -> verifies token and active Clerk session, sets both cookies, returns `{ user, accessExpiresAt, refreshExpiresAt }`
+- `POST /api/auth/refresh` -> Origin-gated refresh rotation, returns `{ user, accessExpiresAt, refreshExpiresAt }`
+- `POST /api/auth/logout` -> revokes refresh row and clears both cookies
 
 Protected (cookie session required):
 - `GET /api/auth/me` -> `{ clerkUserId, user }`
@@ -101,6 +105,7 @@ No update/delete event endpoints are implemented yet.
 
 PostgreSQL tables used by backend code (modeled in `backend/src/prisma/contract.prisma`):
 - `users` (`id`, `clerk_id`, `email`, `created_at`, `last_logged_in`)
+- `refresh_sessions` (hashed opaque token, Clerk session ID, family, expiry, rotation and revocation state)
 - `events` (`id`, `created_by`, `subject`, `color`, `created_at`, `active_time`, `event_title`)
 - `reminders` (`id`, `event_id`, `created_by`, `reminder_due`, `created_at`, `subject`, `event_title`)
 
@@ -111,7 +116,7 @@ Important behavior:
   - event updates propagate to reminders,
   - RLS policies encode Clerk JWT / mapped Atlas user rules. Current ORM connection does not configure database roles/claims for these policies, so they are not API ORM query protection.
 
-Prisma migration workspace status: it contains a reference and contract snapshot only; there is no proven baseline or application migration workflow. ORM migration generation/apply requires a reviewed baseline/forward migration plan. Do not initialize/reset or apply schema changes against a populated database before that plan exists.
+The refresh-session SQL is present as a migration artifact and the Prisma contract includes the table. It has not been applied. The Prisma migration workspace has no proven baseline/application workflow; do not initialize/reset or apply schema changes against a populated database before a reviewed baseline/forward-migration plan exists.
 
 ## 8. Request validation / error handling
 
@@ -134,4 +139,5 @@ From `backend/`:
 - No event update/delete endpoints.
 - No reminder delivery system (no Resend integration, no cron job).
 - No automated tests (`npm test` is placeholder).
+- The refresh-session SQL migration has not been applied to the database; refresh endpoints require that table to exist before deployment.
 - CORS is implemented manually in `server.ts` (not `cors` package). Keep origin env config correct for frontend credentialed requests.

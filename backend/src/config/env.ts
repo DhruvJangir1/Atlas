@@ -24,6 +24,24 @@ function parsePort(value: string | undefined): number {
   return port;
 }
 
+function parsePositiveInt(
+  value: string | undefined,
+  name: string,
+  defaultValue: number,
+): number {
+  if (value === undefined || value.trim() === '') {
+    return defaultValue;
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`${name} must be a positive integer`);
+  }
+
+  return parsed;
+}
+
 function parseOrigins(name: string, value: string): string[] {
   const origins = value
     .split(',')
@@ -56,4 +74,15 @@ export const env = {
     secure: isProduction,
     sameSite: isProduction ? ('none' as const) : ('lax' as const),
   },
+  refreshCookie: {
+    name: requireEnv('ATLAS_REFRESH_COOKIE_NAME'),
+    domain: process.env.ATLAS_SESSION_COOKIE_DOMAIN,
+    secure: isProduction,
+    sameSite: isProduction ? ('none' as const) : ('lax' as const),
+  },
+  refreshTtlDays: parsePositiveInt(
+    process.env.ATLAS_REFRESH_TTL_DAYS,
+    'ATLAS_REFRESH_TTL_DAYS',
+    7,
+  ),
 } as const;

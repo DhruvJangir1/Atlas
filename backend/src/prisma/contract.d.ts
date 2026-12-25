@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'4713e7327c2e22152713898cf03d5a8df5bf784d6e060770b0a95a90dba686f2'>;
+  StorageHashBase<'98bec93ef4df38f4ea069f84dbcbb99a675b86542d02c0a788958461a5ef80be'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
@@ -335,6 +335,20 @@ export namespace Models {
     users: public_Users;
     readonly [RelationKeys]?: 'reminders' | 'users';
   };
+  export type public_RefreshSessions = {
+    clerkSessionId: FieldOutputTypes['public']['RefreshSessions']['clerkSessionId'];
+    createdAt: FieldOutputTypes['public']['RefreshSessions']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['RefreshSessions']['expiresAt'];
+    familyId: FieldOutputTypes['public']['RefreshSessions']['familyId'];
+    id: FieldOutputTypes['public']['RefreshSessions']['id'];
+    lastUsedAt: FieldOutputTypes['public']['RefreshSessions']['lastUsedAt'];
+    replacedById: FieldOutputTypes['public']['RefreshSessions']['replacedById'];
+    revokedAt: FieldOutputTypes['public']['RefreshSessions']['revokedAt'];
+    tokenHash: FieldOutputTypes['public']['RefreshSessions']['tokenHash'];
+    userId: FieldOutputTypes['public']['RefreshSessions']['userId'];
+    users: public_Users;
+    readonly [RelationKeys]?: 'users';
+  };
   export type public_Reminders = {
     createdAt: FieldOutputTypes['public']['Reminders']['createdAt'];
     createdBy: FieldOutputTypes['public']['Reminders']['createdBy'];
@@ -354,14 +368,16 @@ export namespace Models {
     id: FieldOutputTypes['public']['Users']['id'];
     lastLoggedIn: FieldOutputTypes['public']['Users']['lastLoggedIn'];
     events: public_Events[];
+    refreshSessions: public_RefreshSessions[];
     reminders: public_Reminders[];
-    readonly [RelationKeys]?: 'events' | 'reminders';
+    readonly [RelationKeys]?: 'events' | 'refreshSessions' | 'reminders';
   };
 }
 
 export declare const models: {
   public: {
     Events: Models.public_Events;
+    RefreshSessions: Models.public_RefreshSessions;
     Reminders: Models.public_Reminders;
     Users: Models.public_Users;
   };
@@ -473,6 +489,121 @@ type ContractBase = Omit<
                     readonly columns: readonly ['id'];
                   };
                   readonly name: 'events_created_by_fkey';
+                },
+              ];
+            };
+            readonly refresh_sessions: {
+              columns: {
+                readonly clerk_session_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly expires_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly family_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
+                readonly last_used_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly replaced_by_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly revoked_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly token_hash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: {
+                readonly columns: readonly ['id'];
+                readonly name: 'refresh_sessions_pkey';
+              };
+              uniques: readonly [
+                {
+                  readonly columns: readonly ['token_hash'];
+                  readonly name: 'refresh_sessions_token_hash_key';
+                },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'refresh_sessions_clerk_session_id_idx';
+                  readonly columns: readonly ['clerk_session_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'refresh_sessions_family_id_idx';
+                  readonly columns: readonly ['family_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'refresh_sessions_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'refresh_sessions';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'refresh_sessions_user_id_fkey';
                 },
               ];
             };
@@ -635,6 +766,10 @@ type ContractBase = Omit<
   readonly targetFamily: 'sql';
   readonly roots: {
     readonly events: { readonly namespace: 'public' & NamespaceId; readonly model: 'Events' };
+    readonly refresh_sessions: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'RefreshSessions';
+    };
     readonly reminders: { readonly namespace: 'public' & NamespaceId; readonly model: 'Reminders' };
     readonly users: { readonly namespace: 'public' & NamespaceId; readonly model: 'Users' };
   };
@@ -717,6 +852,96 @@ type ContractBase = Omit<
                 readonly eventTitle: { readonly column: 'event_title' };
                 readonly id: { readonly column: 'id' };
                 readonly subject: { readonly column: 'subject' };
+              };
+            };
+          };
+          readonly RefreshSessions: {
+            readonly fields: {
+              readonly clerkSessionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly familyId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly lastUsedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly replacedById: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly revokedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly tokenHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly users: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'refresh_sessions';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly clerkSessionId: { readonly column: 'clerk_session_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly expiresAt: { readonly column: 'expires_at' };
+                readonly familyId: { readonly column: 'family_id' };
+                readonly id: { readonly column: 'id' };
+                readonly lastUsedAt: { readonly column: 'last_used_at' };
+                readonly replacedById: { readonly column: 'replaced_by_id' };
+                readonly revokedAt: { readonly column: 'revoked_at' };
+                readonly tokenHash: { readonly column: 'token_hash' };
+                readonly userId: { readonly column: 'user_id' };
               };
             };
           };
@@ -840,6 +1065,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['createdBy'];
+                };
+              };
+              readonly refreshSessions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'RefreshSessions';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
                 };
               };
               readonly reminders: {
