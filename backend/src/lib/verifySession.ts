@@ -18,7 +18,9 @@ export async function verifySessionToken(token: string): Promise<SessionClaims> 
     }
 
     return claims as SessionClaims;
-  } catch {
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.warn('Clerk session token verification failed:', reason);
     throw new HttpError(401, 'Invalid or expired Clerk session');
   }
 }

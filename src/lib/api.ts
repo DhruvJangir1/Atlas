@@ -29,8 +29,15 @@ type SessionResponse = {
   accessExpiresAt: string | null;
 };
 
+type SessionTokenProvider = () => Promise<string | null>;
+
 let accessExpiresAtMs: number | null = null;
 let refreshInFlight: Promise<number> | null = null;
+let sessionTokenProvider: SessionTokenProvider | null = null;
+
+export function setSessionTokenProvider(provider: SessionTokenProvider | null): void {
+  sessionTokenProvider = provider;
+}
 
 export function setAccessExpiresAt(value: string | null): void {
   const parsed = value ? Date.parse(value) : NaN;
@@ -78,8 +85,18 @@ async function sendRequest<T>(path: string, init: RequestInit = {}): Promise<T> 
 }
 
 async function performRefresh(): Promise<number> {
+  if (!sessionTokenProvider) {
+    throw new Error('Clerk session token provider is not available');
+  }
+
+  const sessionToken = await sessionTokenProvider();
+  if (!sessionToken) {
+    throw new Error('Clerk session token was not available');
+  }
+
   const response = await sendRequest<SessionResponse>('/api/auth/refresh', {
     method: 'POST',
+    body: JSON.stringify({ sessionToken }),
   });
   setAccessExpiresAt(response.accessExpiresAt);
   if (accessExpiresAtMs === null) {
