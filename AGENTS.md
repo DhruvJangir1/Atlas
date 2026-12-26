@@ -42,9 +42,9 @@ Current shipped-ish capabilities in code:
    - signed out: shows `LandingPage` or `SignInPage` (Clerk `<SignIn/>` / `<SignUp/>`).
    - signed in: renders `AuthGuard` + `CalendarPage`.
 3. `CalendarPage` syncs on auth load/sign-in:
-   - gets a Clerk session token via `getToken()`.
+   - gets a Clerk session token via `getToken({ skipCache: true })` and registers `setSessionTokenProvider(() => getToken({ skipCache: true }))` in `src/lib/api.ts`.
    - calls `POST /api/auth/session` with `{ sessionToken }` (backend verifies the JWT and active Clerk session, upserts user, and sets access and refresh httpOnly cookies).
-   - starts `sessionKeepAlive`, which rotates the refresh token before access expiry and checks again when a visible tab wakes near expiry.
+   - starts `sessionKeepAlive`, which calls `POST /api/auth/refresh` with `{ sessionToken }` from that provider before access expiry and when a visible tab wakes near expiry, rotating the refresh cookie and updating `atlas_session`.
    - calls `GET /api/events` and maps API events/reminders into UI `EventItem`s.
 4. Creating an event in the modal calls `POST /api/events`; the returned event is added to local state.
 5. Editing/deleting events is **local-only for now** (no backend update/delete endpoint). `CalendarPage` contains explicit TODO-like comments for this.
@@ -58,7 +58,7 @@ Current shipped-ish capabilities in code:
   - fetches Clerk user and upserts into PostgreSQL `users` (`clerk_id`, `email`, `last_logged_in`) via `db.orm`,
   - creates a refresh-session row containing only the SHA-256 hash of a random opaque token,
   - stores the Clerk token and opaque refresh token in separate httpOnly cookies; refresh expiry is capped by Clerk session expiry.
-- `POST /api/auth/refresh` requires an `Origin` in `ALLOWED_ORIGINS`, verifies the refresh token hash and live Clerk session, mints and verifies a fresh Clerk JWT, then rotates the refresh token. Reuse of a replaced token revokes its family.
+- `POST /api/auth/refresh` requires an `Origin` in `ALLOWED_ORIGINS`, a non-empty `{ sessionToken }` in the JSON body (a fresh Clerk JWT from frontend `getToken({ skipCache: true })`), and the `atlas_refresh` cookie. Backend verifies the JWT with `authorizedParties`, requires `claims.sid` to match the refresh row's Clerk session ID, checks the live Clerk session, sets `atlas_session` to that verified token, and rotates the refresh token. Backend does **not** mint JWTs; confirmed inactive/expired sessions, reuse, or mismatches revoke the family, while transient Clerk API failures return `503` without family revocation.
 - `POST /api/auth/logout` revokes the refresh row matched by the cookie hash and clears both cookies.
 - `authenticate` middleware reads the cookie, verifies token, resolves the Atlas user row by `clerk_id`, and attaches `req.auth`.
 - Protected routes (`/api/events*`, `/api/auth/me`) require the cookie-backed session.
@@ -82,7 +82,7 @@ Current shipped-ish capabilities in code:
 - Backend routes/middleware/services: `backend/src/routes/auth.ts`, `backend/src/routes/eventHandler.ts`, `backend/src/middleware/authenticate.ts`, `backend/src/services/authService.ts`, `backend/src/services/eventService.ts`.
 - Refresh token service: `backend/src/services/refreshSessionService.ts`.
 - SQL database behavior: `supabase/migrations/20261216153850_atlas_database_rls_and_indexes.sql`, `supabase/migrations/20261216153909_fix_users_rls_initplan.sql`.
-- Refresh-session SQL artifact: `supabase/migrations/20261222170000_refresh_sessions.sql` (not applied; see migration caveat).
+- Refresh-session SQL artifact: `supabase/migrations/20261222170000_refresh_sessions.sql` (applied to the deployed PostgreSQL database; see migration caveat).
 
 ## Local development
 
@@ -130,7 +130,7 @@ Do not read or commit `.env` files. Configure values locally/secretly.
 - **Reminder inheritance:** SQL trigger populates reminder inherited fields from the parent event. Backend inserts reminders with `eventId` + `reminderDue` only.
 - **Prisma migrations:** no proven baseline or application migration script exists yet. The Prisma migration tree currently contains a reference and contract snapshot. Review a baseline/forward migration plan before generating or applying migrations; never initialize/reset or apply schema changes against a populated database without that plan.
 - **CORS + cookies:** frontend requests use `credentials: 'include'`; backend CORS allows configured origins and credentials. Keep origins/env aligned when running locally.
-- **Continuous session:** access JWT remains short-lived and is verified for every protected request. Refresh tokens are opaque, hash-stored, rotated, Origin-gated, and bound to an active Clerk session. Refresh routes require the `refresh_sessions` table to exist.
+- **Continuous session:** access JWT remains short-lived and is verified for every protected request with `authorizedParties` (`authenticate`). Refresh tokens are opaque, hash-stored, rotated, Origin-gated, and bound to an active Clerk session. `POST /api/auth/refresh` requires a fresh frontend-minted `sessionToken` (with an allowlisted `azp`), which the backend verifies before rotating; backend never mints JWTs (backend-minted tokens lack the browser `Origin`-derived `azp` claim). Refresh routes require the `refresh_sessions` table to exist.
 - **Styling:** plain CSS in `src/index.css` and `src/App.css` (no Tailwind/component library). Preserve existing visual language; see `DESIGN.md`.
 - **Date utilities:** week starts Monday; calendar views are `Day | Week | Month | Year`.
 - **Generated/build artifacts:** `backend/dist` exists. If backend source changes, rebuild so runtime (`server.js` -> `dist/server.js`) matches.
@@ -140,6 +140,6 @@ Do not read or commit `.env` files. Configure values locally/secretly.
 - Do not commit or expose secrets (`.env`, Clerk secret key, database credentials, tokens).
 - Do not hand-edit `node_modules/` or unrelated generated output.
 - Keep `supabase/migrations/` canonical for SQL-only helpers, triggers, grants, and RLS/initplan behavior. Do not apply Prisma schema changes until a reviewed baseline/forward migration plan is established.
-- The refresh-session contract and SQL migration artifact are present, but the migration has not been applied. Do not run `migrate`, `db push`, reset, or apply schema changes to a populated database until the baseline/forward migration plan is reviewed.
+- The refresh-session contract and SQL migration artifact are present; `supabase/migrations/20261222170000_refresh_sessions.sql` has been applied to the deployed database (local/dev databases must apply it before using refresh routes). Do not run `migrate`, `db push`, reset, or apply further schema changes to a populated database until the baseline/forward migration plan is reviewed.
 - Keep docs aligned with actual code paths/behavior when changing auth, routes, or data flow.
 - There are no automated tests configured for backend (`npm test` is a placeholder) and no frontend test script; validate changes carefully. (Do not add broad refactors without need.)

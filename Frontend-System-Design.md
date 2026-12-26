@@ -85,10 +85,11 @@ type CalendarView = 'Day' | 'Week' | 'Month' | 'Year'
 `CalendarPage` owns main state: `events`, `selectedDate`, `view`, `miniMonth`, `modalState`, `isDarkMode`, `syncError`, `isSyncing`.
 
 On signed-in load:
-1. Get Clerk token via `useAuth().getToken()`.
-2. `POST /api/auth/session` (`src/lib/atlasApi.ts`) to establish backend session cookie.
-3. `GET /api/events` to load the user's events/reminders.
-4. Store mapped events in local state.
+1. Get Clerk token via `useAuth().getToken({ skipCache: true })` and register the token provider with `setSessionTokenProvider` (`src/lib/api.ts`).
+2. `POST /api/auth/session` (`src/lib/atlasApi.ts`) to establish backend access and refresh cookies; store `accessExpiresAt` via `setAccessExpiresAt`.
+3. Start `sessionKeepAlive` (`src/lib/sessionKeepAlive.ts`), which refreshes pre-emptively before access expiry and on visible-tab wake, calling `refreshBackendSession()` -> `POST /api/auth/refresh` with `{ sessionToken }` from the provider, and falling back to refresh once on session-related 401s.
+4. `GET /api/events` to load the user's events/reminders.
+5. Store mapped events in local state. On sign-out or unmount, clear the provider and stop keep-alive.
 
 On create:
 1. Modal builds an `EventDraft`.

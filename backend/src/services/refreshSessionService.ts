@@ -4,7 +4,7 @@ import { clerkClient } from '../config/clerk';
 import { env } from '../config/env';
 import { db } from '../prisma/db';
 import { HttpError } from '../lib/httpError';
-import type { AtlasUser, SessionClaims } from '../lib/types';
+import type { AtlasUser } from '../lib/types';
 import { verifySessionToken } from '../lib/verifySession';
 import { findUserByClerkId } from './authService';
 
@@ -33,6 +33,16 @@ export interface RotatedRefreshSession {
   refreshToken: string;
   refreshExpiresAt: Date;
   clerkSessionId: string;
+}
+
+const CONCURRENT_ROTATION_GRACE_MS = 30_000;
+
+function isRecentConcurrentRotation(row: RefreshSessionRow, nowMs: number): boolean {
+  return (
+    !!row.revokedAt &&
+    !!row.replacedById &&
+    nowMs - row.revokedAt.getTime() <= CONCURRENT_ROTATION_GRACE_MS
+  );
 }
 
 function createOpaqueToken(): string {
@@ -69,22 +79,20 @@ async function revokeFamily(familyId: string, now: Date): Promise<void> {
 }
 
 async function requireActiveClerkSession(clerkSessionId: string): Promise<{ expireAt: number }> {
+  let session: { status: string; expireAt: number };
   try {
-    const session = await clerkClient.sessions.getSession(clerkSessionId);
-    const active = session.status === 'active' && session.expireAt > Date.now();
-
-    if (!active) {
-      throw new HttpError(401, 'Clerk session is not active');
-    }
-
-    return { expireAt: session.expireAt };
-  } catch (error) {
-    if (error instanceof HttpError) {
-      throw error;
-    }
-
-    throw new HttpError(401, 'Clerk session could not be verified');
+    session = await clerkClient.sessions.getSession(clerkSessionId);
+  } catch {
+    // Transient/unverifiable Clerk API failures must not revoke the refresh family.
+    throw new HttpError(503, 'Clerk session verification temporarily unavailable');
   }
+
+  const active = session.status === 'active' && session.expireAt > Date.now();
+  if (!active) {
+    throw new HttpError(401, 'Clerk session is not active');
+  }
+
+  return { expireAt: session.expireAt };
 }
 
 export async function createRefreshSession(input: {
@@ -112,7 +120,10 @@ export async function createRefreshSession(input: {
   return { token, expiresAt };
 }
 
-export async function rotateRefreshSession(refreshToken: string): Promise<RotatedRefreshSession> {
+export async function rotateRefreshSession(
+  refreshToken: string,
+  sessionToken: string,
+): Promise<RotatedRefreshSession> {
   const tokenHash = hashToken(refreshToken);
   const now = new Date();
 
@@ -125,11 +136,25 @@ export async function rotateRefreshSession(refreshToken: string): Promise<Rotate
   }
 
   if (existing.revokedAt && existing.replacedById) {
-    await revokeFamily(existing.familyId, now);
+    // A concurrent refresh can rotate the token before this request's initial read sees it
+    // (read-after-commit interleaving). Treat a recent rotation as a benign race and fail
+    // closed for this request without revoking the family. Older replay/reuse still revokes.
+    if (!isRecentConcurrentRotation(existing, now.getTime())) {
+      await revokeFamily(existing.familyId, now);
+    }
     throw new HttpError(401, 'Refresh session reused');
   }
 
   if (existing.revokedAt || isExpired(existing.expiresAt, now.getTime())) {
+    throw new HttpError(401, 'Invalid refresh session');
+  }
+
+  // Verify the frontend-supplied Clerk JWT first (strict azp/signature/exp/sub).
+  // Verification failure must not revoke the family: the client can retry with a fresh token.
+  const claims = await verifySessionToken(sessionToken);
+
+  if (!claims.sid || claims.sid !== existing.clerkSessionId || !claims.exp) {
+    await revokeFamily(existing.familyId, now);
     throw new HttpError(401, 'Invalid refresh session');
   }
 
@@ -138,28 +163,12 @@ export async function rotateRefreshSession(refreshToken: string): Promise<Rotate
     const clerkSession = await requireActiveClerkSession(existing.clerkSessionId);
     clerkSessionExpireAtMs = clerkSession.expireAt;
   } catch (error) {
+    // Revoke only on confirmed inactive/expired Clerk session. Transient Clerk API
+    // failures (503) are surfaced without family revocation.
     if (error instanceof HttpError && error.status === 401) {
       await revokeFamily(existing.familyId, now);
     }
     throw error;
-  }
-
-  let sessionToken: string;
-  let claims: SessionClaims;
-  try {
-    const minted = await clerkClient.sessions.getToken(existing.clerkSessionId);
-    sessionToken = minted.jwt;
-    claims = await verifySessionToken(sessionToken);
-  } catch (error) {
-    if (error instanceof HttpError) {
-      throw error;
-    }
-    throw new HttpError(401, 'Unable to mint Atlas session');
-  }
-
-  if (!claims.sid || claims.sid !== existing.clerkSessionId || !claims.exp) {
-    await revokeFamily(existing.familyId, now);
-    throw new HttpError(401, 'Invalid refresh session');
   }
 
   const user = await findUserByClerkId(claims.sub);
@@ -206,7 +215,16 @@ export async function rotateRefreshSession(refreshToken: string): Promise<Rotate
     })) as RefreshSessionRow;
   } catch (error) {
     if (error instanceof HttpError && error.status === 401 && error.message === 'Refresh session reused') {
-      await revokeFamily(existing.familyId, new Date());
+      // A concurrent refresh can rotate the same token between our read and conditional
+      // revoke. If the row was just rotated (recent revokedAt + replacedById), treat it as a
+      // benign race and fail closed for this request without revoking the whole family.
+      // A later replay of an already-rotated token still revokes the family.
+      const current = (await db.orm.public.RefreshSessions.where({ id: existing.id }).first()) as
+        | RefreshSessionRow
+        | null;
+      if (!current || !isRecentConcurrentRotation(current, now.getTime())) {
+        await revokeFamily(existing.familyId, new Date());
+      }
     }
     throw error;
   }

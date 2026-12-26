@@ -77,7 +77,12 @@ authRouter.post(
       throw new HttpError(401, 'Refresh session expired');
     }
 
-    const rotated = await rotateRefreshSession(refreshToken);
+    const body = req.body as { sessionToken?: unknown } | undefined;
+    if (typeof body?.sessionToken !== 'string' || body.sessionToken.length === 0) {
+      throw new HttpError(400, 'sessionToken is required');
+    }
+
+    const rotated = await rotateRefreshSession(refreshToken, body.sessionToken);
     setSessionCookie(res, rotated.sessionToken, rotated.accessExpiresAtSeconds);
     setRefreshCookie(res, rotated.refreshToken, rotated.refreshExpiresAt.getTime());
     res.status(200).json({

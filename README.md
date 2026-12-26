@@ -79,13 +79,13 @@ Do not commit secrets. Create local `.env` files as needed.
 - `ATLAS_REFRESH_COOKIE_NAME` (required)
 - `ATLAS_REFRESH_TTL_DAYS` (optional positive integer; default `7`)
 
-The refresh cookie is capped by the Clerk session expiry. Refresh requests require an `Origin` listed in `ALLOWED_ORIGINS`. The browser refreshes before access-token expiry and when a protected request returns a session-related 401.
+The refresh cookie is capped by the Clerk session expiry. Refresh requests require an `Origin` listed in `ALLOWED_ORIGINS` and a fresh frontend-minted Clerk `sessionToken` in the JSON body (`getToken({ skipCache: true })`). The backend verifies that token with `CLERK_AUTHORIZED_PARTIES` and rotates the refresh cookie; it does not mint JWTs. The browser refreshes before access-token expiry and when a protected request returns a session-related 401. The `refresh_sessions` table (`supabase/migrations/20261222170000_refresh_sessions.sql`) must exist in the database.
 
 ## API overview (current)
 
 - `GET /api/health`
 - `POST /api/auth/session` — verify the Clerk session, upsert the Atlas user, and set short-lived access plus refresh cookies
-- `POST /api/auth/refresh` — verify the refresh cookie against its stored hash and live Clerk session, rotate it, and issue a fresh access cookie
+- `POST /api/auth/refresh` — require an allowed `Origin`, a fresh `{ sessionToken }`, and the refresh cookie; verify the JWT (`authorizedParties`, `sid` match, live Clerk session), set `atlas_session`, and rotate the refresh cookie
 - `GET /api/auth/me` — current authenticated user
 - `POST /api/auth/logout` — revoke the presented refresh session and clear both cookies
 - `GET /api/events` — list current user's events + reminders

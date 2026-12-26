@@ -4,6 +4,7 @@ import type { CalendarView, EventDraft, EventItem } from '../../types';
 import { createEventDraft, getVisibleDates, moveSelectedDate, toDateKey } from '../../dateUtils';
 import { startSessionKeepAlive, stopSessionKeepAlive } from '../../lib/sessionKeepAlive';
 import { createBackendSession, createEvent, fetchOwnEvents } from '../../lib/atlasApi';
+import { setSessionTokenProvider } from '../../lib/api';
 import { CalendarGrid } from '../grid/CalendarGrid';
 import { CalendarHeader } from '../header/CalendarHeader';
 import { CalendarSidebar } from '../sidebar/CalendarSidebar';
@@ -54,6 +55,8 @@ export function CalendarPage() {
       }
 
       if (!isSignedIn) {
+        setSessionTokenProvider(null);
+        stopSessionKeepAlive();
         setEvents([]);
         setSyncError(null);
         setIsSyncing(false);
@@ -64,7 +67,8 @@ export function CalendarPage() {
       setSyncError(null);
 
       try {
-        const token = await getToken();
+        setSessionTokenProvider(() => getToken({ skipCache: true }));
+        const token = await getToken({ skipCache: true });
 
         if (!token) {
           throw new Error('Clerk session token was not available');
@@ -100,6 +104,7 @@ export function CalendarPage() {
 
     return () => {
       cancelled = true;
+      setSessionTokenProvider(null);
       stopSessionKeepAlive();
       window.removeEventListener('atlas:session-expired', handleSessionExpired);
     };

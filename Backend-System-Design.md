@@ -76,7 +76,7 @@ Cookie behavior:
 1. Frontend sends a Clerk session token to `POST /api/auth/session`.
 2. Backend verifies the JWT, requires its `sid` and `exp`, checks that Clerk reports the session active, and upserts the Atlas user.
 3. Backend stores the JWT in the short-lived httpOnly `atlas_session` cookie and a random opaque token in the httpOnly `atlas_refresh` cookie. Only the SHA-256 hash of the refresh token is stored in `refresh_sessions`; its expiry is capped by the Clerk session expiry.
-4. Before access expiry, the frontend calls `POST /api/auth/refresh`. Backend requires an allowed `Origin`, finds the refresh row by hash, checks Clerk session liveness, mints and verifies a fresh Clerk JWT, and rotates the refresh token. Reuse of a replaced token revokes its family.
+4. Before access expiry, the frontend calls `POST /api/auth/refresh` with a fresh Clerk JWT in the JSON body (`{ sessionToken }` from `getToken({ skipCache: true })`). Backend requires an allowed `Origin`, finds the refresh row by hash, verifies the supplied JWT with `verifySessionToken` (`authorizedParties`/signature/`exp`/`sub`), requires `claims.sid` to match the row's Clerk session ID, checks Clerk session liveness, sets `atlas_session` to that verified token, and rotates the refresh token. Backend does not mint JWTs: server-to-API `getToken()` produces tokens without the browser-`Origin`-derived `azp` claim required by `authorizedParties`. Confirmed inactive/expired sessions, reuse, or mismatches revoke the refresh family; transient Clerk API failures return `503` without revocation.
 5. Protected endpoints use `authenticate` middleware:
    - read cookie
    - verify token with Clerk
@@ -90,7 +90,7 @@ Cookie behavior:
 Public:
 - `GET /api/health` -> `{ status: "ok" }`
 - `POST /api/auth/session` -> verifies token and active Clerk session, sets both cookies, returns `{ user, accessExpiresAt, refreshExpiresAt }`
-- `POST /api/auth/refresh` -> Origin-gated refresh rotation, returns `{ user, accessExpiresAt, refreshExpiresAt }`
+- `POST /api/auth/refresh` -> requires allowed `Origin`, `{ sessionToken }`, and refresh cookie; verifies JWT and Clerk session liveness, sets `atlas_session`, rotates refresh cookie, returns `{ user, accessExpiresAt, refreshExpiresAt }`
 - `POST /api/auth/logout` -> revokes refresh row and clears both cookies
 
 Protected (cookie session required):
@@ -116,7 +116,7 @@ Important behavior:
   - event updates propagate to reminders,
   - RLS policies encode Clerk JWT / mapped Atlas user rules. Current ORM connection does not configure database roles/claims for these policies, so they are not API ORM query protection.
 
-The refresh-session SQL is present as a migration artifact and the Prisma contract includes the table. It has not been applied. The Prisma migration workspace has no proven baseline/application workflow; do not initialize/reset or apply schema changes against a populated database before a reviewed baseline/forward-migration plan exists.
+The refresh-session SQL (`supabase/migrations/20261222170000_refresh_sessions.sql`) is the canonical migration artifact and the Prisma contract includes the table. It has been applied to the deployed PostgreSQL database; local/dev databases need the same SQL before using refresh routes. The Prisma migration workspace has no proven baseline/application workflow; do not initialize/reset or apply further schema changes against a populated database before a reviewed baseline/forward-migration plan exists.
 
 ## 8. Request validation / error handling
 
@@ -139,5 +139,5 @@ From `backend/`:
 - No event update/delete endpoints.
 - No reminder delivery system (no Resend integration, no cron job).
 - No automated tests (`npm test` is placeholder).
-- The refresh-session SQL migration has not been applied to the database; refresh endpoints require that table to exist before deployment.
+- Refresh endpoints require the `refresh_sessions` table (applied to the deployed database; local/dev databases must apply `supabase/migrations/20261222170000_refresh_sessions.sql`).
 - CORS is implemented manually in `server.ts` (not `cors` package). Keep origin env config correct for frontend credentialed requests.
